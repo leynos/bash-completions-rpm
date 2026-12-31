@@ -15,6 +15,8 @@ The host needs:
 - `curl` (fetches the upstream release tarball)
 - `sha256sum` (coreutils; verifies the tarball checksum)
 - `make`
+- `yamllint` 1.38.0, `actionlint` 1.7.12 and `shellcheck` 0.11.0, for
+  `make lint`
 
 Container provisioning needs `tmt` installed with its container extra,
 `tmt[provision-container]`; CI installs it with
@@ -434,16 +436,18 @@ container coverage comes first. See the README's Notes section.
 
 ## Docstring coverage
 
-`make lint` runs `make interrogate` before `tmt lint`. The target runs
-Interrogate 1.7.0 through the vendored `scripts/uv_gate.py` helper
-(`uv_gate tool`, offline first, on Python 3.13), so it needs `uv` and `python3`
-3.9 or newer on `PATH` with no `UV` override, and requires a docstring on every
-definition it scans under `scripts`, including nested helpers and test doubles.
-Interrogate skips some path prefixes by default, so check a new file against
-the verbose report. The run prints every definition and fails on any `MISSED`
-row, because Interrogate rounds its percentage to one decimal and so can pass a
-single gap at the 100 per cent threshold. CI runs `make interrogate` on the
-fedora-43 leg of the build and test job. Add a new Python directory to
+`make lint` runs `make interrogate`, `yamllint --strict` over every Git-tracked
+YAML file and `actionlint` over the workflows before `tmt lint`. The
+`interrogate` target runs Interrogate 1.7.0 through the vendored
+`scripts/uv_gate.py` helper (`uv_gate tool`, offline first, on Python 3.13), so
+it needs `uv` and `python3` 3.9 or newer on `PATH` with no `UV` override, and
+requires a docstring on every definition it scans under `scripts`, including
+nested helpers and test doubles. Interrogate skips some path prefixes by
+default, so check a new file against the verbose report. The run prints every
+definition and fails on any `MISSED` row, because Interrogate rounds its
+percentage to one decimal and so can pass a single gap at the 100 per cent
+threshold. CI runs `make lint` on the fedora-43 leg of the build and test job,
+after the shared `install-yaml-lint` action. Add a new Python directory to
 `INTERROGATE_TARGETS`.
 
 ## Markdown formatting

@@ -25,7 +25,7 @@ MDTABLEFIX ?= mdtablefix
 MDTABLEFIX_SELECT = --git --include-untracked
 MDTABLEFIX_RULES = --wrap --renumber --breaks --ellipsis --fences
 
-.PHONY: all rpms rpm-fedora-43 rpm-rocky-10 test test-fedora-43 test-rocky-10 unit interrogate lint clean fmt check-fmt
+.PHONY: all rpms rpm-fedora-43 rpm-rocky-10 test test-fedora-43 test-rocky-10 unit interrogate lint clean fmt check-fmt yamllint actionlint
 
 # The test targets share podman resources, so keep them ordered within a
 # single make process. Cross-process safety does not rely on this: the
@@ -92,7 +92,7 @@ interrogate:
 	    exit 1; \
 	  fi
 
-lint: interrogate
+lint: interrogate yamllint actionlint
 	tmt lint
 
 # Serialized against builds via .build/locks/activity.lock; keeps that lock
@@ -106,3 +106,14 @@ fmt: ## Format Markdown sources
 
 check-fmt: ## Verify Markdown formatting
 	$(MDTABLEFIX) --check $(MDTABLEFIX_SELECT) $(MDTABLEFIX_RULES)
+
+YAMLLINT ?= yamllint
+ACTIONLINT ?= actionlint
+
+# yamllint reads `.yamllint.yml`, which extends `.yamllint-estate.yml`, and
+# resolves that path against the working directory, so it runs from the root.
+yamllint: ## Lint every tracked YAML file strictly
+	git ls-files -z '*.yml' '*.yaml' | xargs -0 -r $(YAMLLINT) --strict --
+
+actionlint: ## Lint the GitHub Actions workflows, including their shell scripts
+	$(ACTIONLINT)
